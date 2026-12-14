@@ -1,10 +1,16 @@
-// src/infra/database/seeds/001_dados_iniciais.js
+// src/infra/database/seeds/002_dados_finais.js
+const bcrypt = require("bcrypt")
 
-exports.seed = async function(knex) {
+const CUSTO_HASH = 10
+const SENHA_PADRAO = "senha123"
+
+exports.seed = async function (knex) {
   await knex("comentarios").del()
   await knex("posts").del()
   await knex("categorias").del()
   await knex("usuarios").del()
+
+  const senhaHash = await bcrypt.hash(SENHA_PADRAO, CUSTO_HASH)
 
   await knex("categorias").insert([
     { id: 1, nome: "Memes e Zoeira" },
@@ -14,16 +20,16 @@ exports.seed = async function(knex) {
   ])
 
   await knex("usuarios").insert([
-    { id: 1, nome: "Casimiro Miguel", email: "caze@twitch.com" },
-    { id: 2, nome: "Luva de Pedreiro", email: "receba@gracasadeus.com" },
-    { id: 3, nome: "Padre Kelmon", email: "kelmon@debatelol.com" },
-    { id: 4, nome: "Xandão o Juiz", email: "xandao@stf.com" },
-    { id: 5, nome: "Rita Cadillac", email: "rita@velhaguarda.com" },
-    { id: 6, nome: "Caneta Azul", email: "manoel@azul.com" },
-    { id: 7, nome: "Boca de Rosa", email: "bianca@pink.com" },
-    { id: 8, nome: "Vovó Garoto", email: "vovo@gamer.com" },
-    { id: 9, nome: "Jacinto Leite", email: "jacinto@correr.com" },
-    { id: 10, nome: "Toninho Tornado", email: "calica@silencio.com" }
+    { id: 1, nome: "Casimiro Miguel", email: "caze@twitch.com", senha_hash: senhaHash, papel: "moderador" },
+    { id: 2, nome: "Luva de Pedreiro", email: "receba@gracasadeus.com", senha_hash: senhaHash, papel: "autor" },
+    { id: 3, nome: "Padre Kelmon", email: "kelmon@debatelol.com", senha_hash: senhaHash, papel: "autor" },
+    { id: 4, nome: "Xandão o Juiz", email: "xandao@stf.com", senha_hash: senhaHash, papel: "moderador" },
+    { id: 5, nome: "Rita Cadillac", email: "rita@velhaguarda.com", senha_hash: senhaHash, papel: "leitor" },
+    { id: 6, nome: "Caneta Azul", email: "manoel@azul.com", senha_hash: senhaHash, papel: "leitor" },
+    { id: 7, nome: "Boca de Rosa", email: "bianca@pink.com", senha_hash: senhaHash, papel: "leitor" },
+    { id: 8, nome: "Vovó Garoto", email: "vovo@gamer.com", senha_hash: senhaHash, papel: "leitor" },
+    { id: 9, nome: "Jacinto Leite", email: "jacinto@correr.com", senha_hash: senhaHash, papel: "autor" },
+    { id: 10, nome: "Toninho Tornado", email: "calica@silencio.com", senha_hash: senhaHash, papel: "autor" }
   ])
 
   await knex("posts").insert([

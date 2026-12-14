@@ -1,28 +1,24 @@
 // knexfile.js
 require('dotenv').config()
 const path = require("path")
+const config = require("./src/config")
+
 module.exports = {
   development: {
-    // Qual banco estamos usando
     client: "sqlite3",
-    // Onde fica o arquivo do banco
     connection: {
-
-      filename: path.resolve(__dirname, "src", "infra", "database", "mural.sqlite")
+      filename: config.dbArquivo
     },
-    // Onde ficam os arquivos de migration
+    useNullAsDefault: true,
     migrations: {
       directory: path.resolve(__dirname, "src", "infra", "database", "migrations")
     },
-    // Onde ficam os arquivos de seed
     seeds: {
       directory: path.resolve(__dirname, "src", "infra", "database", "seeds")
     },
-    // Obrigatório no SQLite
-    useNullAsDefault: true,
     pool: {
-      afterCreate: function (conexao, callback) {
-        conexao.run("PRAGMA foreign_keys = ON", callback)
+      afterCreate: (conn, done) => {
+        conn.run("PRAGMA foreign_keys = ON", done)
       }
     }
   },
