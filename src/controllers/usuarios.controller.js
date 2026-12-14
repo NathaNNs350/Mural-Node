@@ -1,79 +1,101 @@
 const servico = require("../services/usuarios.service")
-
-const {
-    criarStatus,
-    badRequest,
-    naoEncontrado,
-    conflito,
-    erroInterno
-} = require("../services/estado")
+const { badRequest } = require("../services/estado")
 
 module.exports = {
-
-    // QUERY STRINGS CHEGAM SEMPRE COMO TEXTO //
-    // (Number(req.params.id)) faz com que o texto vire número //
-
-    async index(req, res, next) {
-        try {
-            const filtros = {
-                nome: req.query.nome
-            }
-            const usuarios = await servico.index(filtros)
-            res.status(200).json(usuarios)
-        } catch (estado) {
-            next(estado)
-        }
-    },
-
-    async show(req, res, next) {
-        try {
-            const id = Number(req.params.id)
-            // Valida se o ID não é um número válido ou se é menor/igual a zero
-            if (isNaN(id) || id <= 0) {
-                throw badRequest()
-            }
-
-            const usuario = await servico.show(id)
-            return res.status(200).json(usuario)
-        } catch (estado) {
-            next(estado);
-        }
-    },
-
-    async create(req, res, next) {
-        try {
-            const usuarios = await servico.create(req.body)
-            res.status(201).json(usuarios)
-        } catch (estado) {
-            next(estado)
-        }
-    },
-
-    async update(req, res, next) {
-        try {
-            const id = Number(req.params.id)
-            if (isNaN(id) || id <= 0) {
-                throw badRequest()
-            }
-            
-            const usuarios = await servico.update(id, req.body)
-            res.status(200).json(usuarios)
-        } catch (estado) {
-            next(estado)
-        }
-    },
-
-    async delete(req, res, next) {
-        try {
-            const id = Number(req.params.id)
-            if (isNaN(id) || id <= 0) {
-                throw badRequest()
-            }    
-
-            await servico.delete(id)
-            res.status(204).send()
-        } catch (estado) {
-            next(estado)
-        }
+  async registrar(req, res, next) {
+    try {
+      const usuario = await servico.registrar(req.body)
+      res.status(201).json(usuario)
+    } catch (erro) {
+      next(erro)
     }
+  },
+
+  async entrar(req, res, next) {
+    try {
+      const resposta = await servico.entrar(req.body)
+      res.status(200).json(resposta)
+    } catch (erro) {
+      next(erro)
+    }
+  },
+
+  async eu(req, res, next) {
+    try {
+      const usuario = await servico.show(req.usuario.id)
+      res.status(200).json(usuario)
+    } catch (erro) {
+      next(erro)
+    }
+  },
+
+  async index(req, res, next) {
+    try {
+      res.status(200).json(await servico.index())
+    } catch (erro) {
+      next(erro)
+    }
+  },
+
+  async show(req, res, next) {
+    try {
+      const id = Number(req.params.id)
+      if (isNaN(id) || id <= 0) throw badRequest("ID inválido")
+      res.status(200).json(await servico.show(id))
+    } catch (erro) {
+      next(erro)
+    }
+  },
+
+  async alterarPapel(req, res, next) {
+    try {
+      const id = Number(req.params.id)
+      if (isNaN(id) || id <= 0) throw badRequest("ID inválido")
+      const atualizado = await servico.alterarPapel(id, req.body.papel, req.usuario)
+      res.status(200).json(atualizado)
+    } catch (erro) {
+      next(erro)
+    }
+  },
+
+  async update(req, res, next) {
+    try {
+      const id = Number(req.params.id)
+      if (isNaN(id) || id <= 0) throw badRequest("ID inválido")
+      res.status(200).json(await servico.update(id, req.body))
+    } catch (erro) {
+      next(erro)
+    }
+  },
+
+  async delete(req, res, next) {
+    try {
+      const id = Number(req.params.id)
+      if (isNaN(id) || id <= 0) throw badRequest("ID inválido")
+      await servico.delete(id)
+      res.status(204).send()
+    } catch (erro) {
+      next(erro)
+    }
+  },
+
+  async posts(req, res, next) {
+    try {
+      const id = Number(req.params.id)
+      if (isNaN(id) || id <= 0) throw badRequest("ID inválido")
+      res.status(200).json(await servico.listarPostsDoUsuario(id, req.usuario))
+    } catch (erro) {
+      next(erro)
+    }
+  },
+
+  async comentarios(req, res, next) {
+    try {
+      const id = Number(req.params.id)
+      if (isNaN(id) || id <= 0) throw badRequest("ID inválido")
+      res.status(200).json(await servico.listarComentariosDoUsuario(id))
+    } catch (erro) {
+      next(erro)
+    }
+  }
 }

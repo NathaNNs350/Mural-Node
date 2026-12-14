@@ -1,57 +1,33 @@
-// src/repositories/usuarios.repository.js
 const db = require("../infra/database")
-//tabela principal
-const TABELA2 = "usuarios"
-//Tabela Secundaria (Chave Estrangeira)
-const TABELASEC = "posts"
-//tabela tercearia (chave estrangeira)
-const TABELATER = "comentarios"
+const TABELA = "usuarios"
+const COLUNAS_PUBLICAS = ["id", "nome", "email", "papel", "criado_em"]
 
 module.exports = {
-    // lista todos os usuarios
-    async index() {
-        return db(TABELA2).select("*").orderBy("nome", "asc")
-    },
+  async index() {
+    return db(TABELA).select(COLUNAS_PUBLICAS).orderBy("nome", "asc")
+  },
 
-    // buscar usuário expecifico
-    async show(id) {
-        return db(TABELA2).where({ id }).first()
-    },
+  async show(id) {
+    return db(TABELA).select(COLUNAS_PUBLICAS).where({ id }).first()
+  },
 
-    // cadastrar um usuario
-    async create(dados) {
-        const [id] = await db(TABELA2).insert(dados)
-        return db(TABELA2).where({ id }).first()
-    },
+  async buscarPorEmail(email) {
+    return db(TABELA).where({ email }).first()
+  },
 
-    //atualizar nome ou email
-    async update(id, dados) {
-        const linhas = await db(TABELA2).where({ id }).update(dados)
-        if (linhas === 0) return null
-        return db(TABELA2).where({ id }).first()
-    },
+  async create(dados) {
+    const [id] = await db(TABELA).insert(dados)
+    return this.show(id)
+  },
 
-    // Remove um usuário
-    async delete(id) {
-        const linhas = await db(TABELA2).where({ id }).del()
-        return linhas > 0
-    },
+  async update(id, dados) {
+    const linhas = await db(TABELA).where({ id }).update(dados)
+    if (linhas === 0) return null
+    return this.show(id)
+  },
 
-    // quantos comentários escritos por aquele usuário
-    async contarComen(usuarioId) {
-        const resultado = await db(TABELATER)
-            .where({ usuario_id: usuarioId })
-            .count("id as total")
-            .first()
-        return resultado ? resultado.total : 0
-    },
-
-    // quantos posts escritos por aquele usuario
-    async contarPosts(autorId){
-        const resultado = await db(TABELASEC)
-            .where({ autor_id: autorId })
-            .count("id as total")
-            .first()
-        return resultado ? resultado.total : 0
-    }
+  async delete(id) {
+    const linhas = await db(TABELA).where({ id }).del()
+    return linhas > 0
+  }
 }

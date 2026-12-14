@@ -1,15 +1,20 @@
-//Rotas dos Usuarios
+const express = require("express")
+const controller = require("../controllers/usuarios.controller")
+const autenticar = require("../middlewares/autenticar")
+const permitir = require("../middlewares/permitir")
+const rotas = express.Router()
 
-const express = require("express") //puxando o express pra funcionar
-const controller = require("../controllers/usuarios.controller") //variavel q vai representar o caminho do controler da sua tabela
-const rotas = express.Router() //função de roteamento
+rotas.post("/registrar", controller.registrar)
+rotas.post("/entrar", controller.entrar)
 
-//ROTAS//
-rotas.get("/", controller.index)
-rotas.get("/:id", controller.show)
-rotas.post("/", controller.create)
-rotas.put("/:id", controller.update)
-rotas.delete("/:id", controller.delete)
-rotas.get("/:id/posts", controller.show)
-rotas.get("/:id/comentarios", controller.show)
+rotas.get("/eu", autenticar, controller.eu)
+rotas.get("/:id/posts", autenticar, controller.posts)
+rotas.get("/:id/comentarios", autenticar, controller.comentarios)
+
+rotas.get("/", autenticar, permitir("moderador"), controller.index)
+rotas.get("/:id", autenticar, permitir("moderador"), controller.show)
+rotas.put("/:id", autenticar, permitir("moderador"), controller.update)
+rotas.delete("/:id", autenticar, permitir("moderador"), controller.delete)
+rotas.patch("/:id/papel", autenticar, permitir("moderador"), controller.alterarPapel)
+
 module.exports = rotas

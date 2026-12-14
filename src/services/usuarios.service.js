@@ -1,60 +1,136 @@
-//Arquivo de serviços da tabela usuarios
-const comentariosRepository = require("../repositories/comentarios.repository")
+const bcrypt = require("bcrypt")
+const jwt = require("jsonwebtoken")
+const config = require("../config")
 const repositorio = require("../repositories/usuarios.repository")
+const postsRepositorio = require("../repositories/posts.repository")
 const db = require("../infra/database")
-const { 
-    criarStatus,
-    badRequest,
-    naoEncontrado,
-    conflito,
-    erroInterno    
-} = require("../services/estado")
+const { badRequest, naoAutenticado, proibido, naoEncontrado, conflito } = require("./estado")
+
+const CUSTO_HASH = 10
+const PAPEIS_VALIDOS = ["leitor", "autor", "moderador"]
 
 module.exports = {
-    async index(filtros) {
-        return repositorio.index(filtros)
-    },
+  async index() {
+    return repositorio.index()
+  },
 
-    async show(id) {
-        const usuario = await repositorio.show(id)
-        if (!usuario) {
-            throw naoEncontrado()
-        }
-        return usuario
-    },
+  async show(id) {
+    const usuario = await repositorio.show(id)
+    if (!usuario) throw naoEncontrado("Usuário não encontrado")
+    return usuario
+  },
 
-    async create(dados) {
-        await validar(dados)
-        return repositorio.create(dados)
-    },
+  async registrar(dados) {
+    const { nome, email, senha } = dados
 
-    async update(id, dados) {
-        // o usuario precisa existir antes de ser alterado
-        const usuario = await repositorio.show(id)
-        if (!usuario) {
-            throw naoEncontrado()
-        }
-        await validar(dados)
-        return repositorio.update(id, dados)
-    },
-
-    async delete(id) {
-        const categoria = await repositorio.show(id)
-        if (!categoria) {
-            throw naoEncontrado()
-        }
+    if (!nome || nome.trim().length < 2) {
+      throw badRequest("Nome é obrigatório")
     }
+    if (!email || !email.includes("@")) {
+      throw badRequest("E-mail inválido")
+    }
+    if (!senha || senha.length < 8) {
+      throw badRequest("A senha deve ter ao menos 8 caracteres")
+    }
+
+    const emailLimpo = email.trim().toLowerCase()
+    const existente = await repositorio.buscarPorEmail(emailLimpo)
+    if (existente) {
+      throw conflito("E-mail já cadastrado")
+    }
+
+    const senha_hash = await bcrypt.hash(senha, CUSTO_HASH)
+
+    return repositorio.create({
+      nome: nome.trim(),
+      email: emailLimpo,
+      senha_hash,
+      papel: "leitor"
+    })
+  },
+
+  async entrar(dados) {
+    const { email, senha } = dados
+    if (!email || !senha) {
+      throw naoAutenticado("E-mail ou senha inválidos")
+    }
+
+    const usuario = await repositorio.buscarPorEmail(email.trim().toLowerCase())
+    if (!usuario || !usuario.senha_hash) {
+      throw naoAutenticado("E-mail ou senha inválidos")
+    }
+
+    const senhaConfere = await bcrypt.compare(senha, usuario.senha_hash)
+    if (!senhaConfere) {
+      throw naoAutenticado("E-mail ou senha inválidos")
+    }
+
+    return {
+      token: gerarToken(usuario),
+      usuario: {
+        id: usuario.id,
+        nome: usuario.nome,
+        email: usuario.email,
+        papel: usuario.papel
+      }
+    }
+  },
+
+  async alterarPapel(idAlvo, novoPapel, usuarioLogado) {
+    if (!PAPEIS_VALIDOS.includes(novoPapel)) {
+      throw badRequest("Papel inválido")
+    }
+    if (idAlvo === usuarioLogado.id) {
+      throw proibido("Você não pode alterar o próprio papel")
+    }
+
+    const usuario = await repositorio.show(idAlvo)
+    if (!usuario) throw naoEncontrado("Usuário não encontrado")
+
+    return repositorio.update(idAlvo, { papel: novoPapel })
+  },
+
+  async update(id, dados) {
+    const usuario = await repositorio.show(id)
+    if (!usuario) throw naoEncontrado("Usuário não encontrado")
+
+    const atualizacao = {}
+    if (dados.nome !== undefined) atualizacao.nome = dados.nome
+    if (dados.email !== undefined) atualizacao.email = dados.email
+    return repositorio.update(id, atualizacao)
+  },
+
+  async delete(id) {
+    const usuario = await repositorio.show(id)
+    if (!usuario) throw naoEncontrado("Usuário não encontrado")
+    return repositorio.delete(id)
+  },
+
+  async listarPostsDoUsuario(idAlvo, usuarioLogado) {
+    const usuario = await repositorio.show(idAlvo)
+    if (!usuario) throw naoEncontrado("Usuário não encontrado")
+
+    const podeVerRascunhos = usuarioLogado.papel === "moderador" || usuarioLogado.id === idAlvo
+    const filtros = { autorId: idAlvo }
+    if (!podeVerRascunhos) {
+      filtros.publicado = true
+    }
+
+    return postsRepositorio.index(filtros)
+  },
+
+  async listarComentariosDoUsuario(idAlvo) {
+    const usuario = await repositorio.show(idAlvo)
+    if (!usuario) throw naoEncontrado("Usuário não encontrado")
+
+    return db("comentarios").where({ usuario_id: idAlvo }).orderBy("criado_em", "desc")
+  }
 }
 
-// --- Função interna: não faz parte da API do serviço ---
-// Validação compartilhada entre create e update
-async function validar(dados) {
-    const { nome } = dados
-    if (!nome || nome.trim().length === 0) {
-        throw badRequest("O Nome é obrigatório e não pode ser nulo")
-    }
-    const { email } = dados;
-    if (!email || email.trim().length === 0) {
-        throw badRequest("O Email é obrigatório e não pode ser nulo")
-    }
+function gerarToken(usuario) {
+  return jwt.sign(
+    { sub: String(usuario.id), papel: usuario.papel },
+    config.jwtSegredo,
+    { expiresIn: config.jwtExpiracao }
+  )
 }
