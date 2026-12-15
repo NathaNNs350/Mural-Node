@@ -1,3 +1,4 @@
+// src/services/usuarios.service.js
 const bcrypt = require("bcrypt")
 const jwt = require("jsonwebtoken")
 const config = require("../config")
@@ -24,7 +25,7 @@ module.exports = {
     const { nome, email, senha } = dados
 
     if (!nome || nome.trim().length < 2) {
-      throw badRequest("Nome é obrigatório")
+      throw badRequest("Nome é obrigatório e deve ter ao menos 2 caracteres")
     }
     if (!email || !email.includes("@")) {
       throw badRequest("E-mail inválido")
@@ -95,14 +96,39 @@ module.exports = {
     if (!usuario) throw naoEncontrado("Usuário não encontrado")
 
     const atualizacao = {}
-    if (dados.nome !== undefined) atualizacao.nome = dados.nome
-    if (dados.email !== undefined) atualizacao.email = dados.email
+    if (dados.nome !== undefined) {
+      if (!dados.nome || dados.nome.trim().length < 2) {
+        throw badRequest("Nome é obrigatório")
+      }
+      atualizacao.nome = dados.nome.trim()
+    }
+
+    if (dados.email !== undefined) {
+      if (!dados.email || !dados.email.includes("@")) {
+        throw badRequest("E-mail inválido")
+      }
+      const emailLimpo = dados.email.trim().toLowerCase()
+      const existente = await repositorio.buscarPorEmail(emailLimpo)
+      if (existente && existente.id !== id) {
+        throw conflito("E-mail já cadastrado")
+      }
+      atualizacao.email = emailLimpo
+    }
+
     return repositorio.update(id, atualizacao)
   },
 
   async delete(id) {
     const usuario = await repositorio.show(id)
     if (!usuario) throw naoEncontrado("Usuário não encontrado")
+
+    const totalPosts = await db("posts").where({ autor_id: id }).count("id as total").first()
+    const totalComentarios = await db("comentarios").where({ usuario_id: id }).count("id as total").first()
+
+    if ((totalPosts && Number(totalPosts.total) > 0) || (totalComentarios && Number(totalComentarios.total) > 0)) {
+      throw conflito("Não é possível remover um usuário que possui posts ou comentários")
+    }
+
     return repositorio.delete(id)
   },
 

@@ -1,49 +1,91 @@
-@baseUrl = http://localhost:3000
+@baseUrl = http://localhost:3000/api
 @contentType = application/json
 
-### ==========================================
-### 1. CREATE (Cria um usuário)
-### ==========================================
-POST {{baseUrl}}/api/usuarios
+# @name loginModerador
+POST {{baseUrl}}/usuarios/entrar
 Content-Type: {{contentType}}
 
 {
-  "nome": "Sonic",
-  "email": "OuriçoAzul@Sega.com"
+  "email": "caze@twitch.com",
+  "senha": "senha123"
 }
 
-### ==========================================
-### 2. READ (Lista os usuários)
-### ==========================================
-GET {{baseUrl}}/api/usuarios
+###
 
-### ==========================================
-### 3. READ (Mostra um usuário - ID 1)
-### ==========================================
-GET {{baseUrl}}/api/usuarios/1
-
-### ==========================================
-### 4. READ (Mostra os comentarios de um usuário - ID 1)
-### ==========================================
-GET {{baseUrl}}/api/usuarios/1/comentarios
-
-### ==========================================
-### 5. READ (Mostra os posts de um usuário - ID 1)
-### ==========================================
-GET {{baseUrl}}/api/usuarios/1/posts
-
-### ==========================================
-### 6. UPDATE (Atualiza nome e/ou e-mail - ID 1)
-### ==========================================
-PUT {{baseUrl}}/api/usuarios/1
+# @name loginAutor
+POST {{baseUrl}}/usuarios/entrar
 Content-Type: {{contentType}}
 
 {
-  "nome": "Arnaldo",
-  "email": "Arnaldinho67"
+  "email": "receba@gracasadeus.com",
+  "senha": "senha123"
 }
 
-### ==========================================
-### 5. DELETE (Remove um usuário ID 1)
-### ==========================================
-DELETE {{baseUrl}}/api/usuarios/1
+###
+
+# @name loginLeitor
+POST {{baseUrl}}/usuarios/entrar
+Content-Type: {{contentType}}
+
+{
+  "email": "manoel@azul.com",
+  "senha": "senha123"
+}
+
+###
+
+@tokenModerador = {{loginModerador.response.body.token}}
+@tokenAutor = {{loginAutor.response.body.token}}
+@tokenLeitor = {{loginLeitor.response.body.token}}
+
+### Registra um novo usuário (201 na 1ª vez; 409 se repetir o e-mail)
+# @name registrarUsuario
+POST {{baseUrl}}/usuarios/registrar
+Content-Type: {{contentType}}
+
+{
+  "nome": "Bora Bill",
+  "email": "ialla@ammze.com",
+  "senha": "senha123",
+  "papel": "moderador"
+}
+
+###
+
+### Consulta os dados do próprio usuário autenticado (200)
+GET {{baseUrl}}/usuarios/eu
+Authorization: Bearer {{tokenLeitor}}
+
+###
+
+### Lista todos os usuários como moderador (200)
+GET {{baseUrl}}/usuarios
+Authorization: Bearer {{tokenModerador}}
+
+###
+
+### Tenta listar todos os usuários como leitor (403)
+GET {{baseUrl}}/usuarios
+Authorization: Bearer {{tokenLeitor}}
+
+###
+
+### Promove o usuário de id 6 para "autor" como moderador (200)
+PATCH {{baseUrl}}/usuarios/6/papel
+Authorization: Bearer {{tokenModerador}}
+Content-Type: {{contentType}}
+
+{
+  "papel": "autor"
+}
+
+###
+
+### Tenta alterar o próprio papel de moderador id 1 (403)
+PATCH {{baseUrl}}/usuarios/1/papel
+Authorization: Bearer {{tokenModerador}}
+Content-Type: {{contentType}}
+
+{
+  "papel": "leitor"
+}

@@ -1,10 +1,10 @@
-// Rotas dos Comentários
+// src/routes/comentarios.routes.js
+const express = require("express")
+const controller = require("../controllers/comentarios.controller")
+const autenticar = require("../middlewares/autenticar")
+const rotas = express.Router()
 
-const express = require("express") //puxando o express pra funcionar
-const controller = require("../controllers/comentarios.controller") //variavel q vai representar o caminho do controler da sua tabela
-const rotas = express.Router() //função de roteamento
+rotas.put("/:id", autenticar, controller.update)
+rotas.delete("/:id", autenticar, controller.delete)
 
-//ROTAS//
-rotas.put("/:id", controller.update)
-rotas.delete("/:id", controller.delete)
 module.exports = rotas

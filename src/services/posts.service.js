@@ -1,14 +1,10 @@
+// src/services/posts.service.js
 const repositorio = require("../repositories/posts.repository")
 const comentariosRepository = require("../repositories/comentarios.repository")
 const db = require("../infra/database")
-const {
-  badRequest,
-  naoEncontrado,
-  conflito
-} = require("./estado")
+const { badRequest, proibido, naoEncontrado, conflito } = require("./estado")
 
 module.exports = {
-  // Lista todos os posts (apenas publicados por padrão, aceita filtros)
   async index(filtros = {}) {
     const novosFiltros = {
       ...filtros,
@@ -18,61 +14,68 @@ module.exports = {
     return posts.map(formatarPost)
   },
 
-  // Lista apenas os rascunhos (não publicados)
-  async rascunhos(filtros = {}) {
-    const posts = await repositorio.index({ ...filtros, publicado: false })
+  async rascunhos(filtros = {}, usuarioLogado) {
+    const queryFiltros = { ...filtros, publicado: false }
+    if (usuarioLogado.papel === "autor") {
+      queryFiltros.autorId = usuarioLogado.id
+    }
+    const posts = await repositorio.index(queryFiltros)
     return posts.map(formatarPost)
   },
 
-  // Detalha um post específico
-  async show(id) {
+  async show(id, usuarioLogado = null) {
     const post = await repositorio.show(id)
-    if (!post) {
-      throw naoEncontrado("Post não encontrado")
+    if (!post) throw naoEncontrado("Post não encontrado")
+
+    if (!post.publicado) {
+      if (!usuarioLogado) {
+        throw proibido("Sem permissão para visualizar este rascunho")
+      }
+      const ehDono = post.autor_id === usuarioLogado.id
+      const ehModerador = usuarioLogado.papel === "moderador"
+      if (!ehDono && !ehModerador) {
+        throw proibido("Sem permissão para visualizar este rascunho")
+      }
     }
+
     return formatarPost(post)
   },
 
-  // Cria um novo post (nasce como rascunho)
-  async create(dados) {
+  async create(dados, usuarioLogado) {
     await validar(dados)
 
-    const novoPostDados = {
-      titulo: dados.titulo,
-      conteudo: dados.conteudo,
-      autor_id: dados.autor_id,
+    const postCriado = await repositorio.create({
+      titulo: dados.titulo.trim(),
+      conteudo: dados.conteudo.trim(),
+      autor_id: usuarioLogado.id,
       categoria_id: dados.categoria_id,
       publicado: false
-    }
+    })
 
-    const postCriado = await repositorio.create(novoPostDados)
     return formatarPost(postCriado)
   },
 
-  // Atualiza um post
-  async update(id, dados) {
+  async update(id, dados, usuarioLogado) {
     const postExistente = await repositorio.show(id)
-    if (!postExistente) {
-      throw naoEncontrado("Post não encontrado")
-    }
+    if (!postExistente) throw naoEncontrado("Post não encontrado")
 
+    verificarPossePost(postExistente, usuarioLogado)
     await validar(dados, true)
 
     const dadosAtualizacao = {}
-    if (dados.titulo !== undefined) dadosAtualizacao.titulo = dados.titulo
-    if (dados.conteudo !== undefined) dadosAtualizacao.conteudo = dados.conteudo
+    if (dados.titulo !== undefined) dadosAtualizacao.titulo = dados.titulo.trim()
+    if (dados.conteudo !== undefined) dadosAtualizacao.conteudo = dados.conteudo.trim()
     if (dados.categoria_id !== undefined) dadosAtualizacao.categoria_id = dados.categoria_id
 
     const postAtualizado = await repositorio.update(id, dadosAtualizacao)
     return formatarPost(postAtualizado)
   },
 
-  // Publica ou volta para rascunho
-  async alterarPublicacao(id, publicado) {
+  async alterarPublicacao(id, publicado, usuarioLogado) {
     const post = await repositorio.show(id)
-    if (!post) {
-      throw naoEncontrado("Post não encontrado")
-    }
+    if (!post) throw naoEncontrado("Post não encontrado")
+
+    verificarPossePost(post, usuarioLogado)
 
     if (typeof publicado !== "boolean") {
       throw badRequest("O campo 'publicado' deve ser um booleano (true ou false)")
@@ -82,69 +85,55 @@ module.exports = {
     return formatarPost(postAtualizado)
   },
 
-  // Remove um post e seus comentários vinculados
-  async delete(id) {
+  async delete(id, usuarioLogado) {
     const post = await repositorio.show(id)
-    if (!post) {
-      throw naoEncontrado("Post não encontrado")
-    }
+    if (!post) throw naoEncontrado("Post não encontrado")
 
-    // Remove comentários vinculados antes de remover o post
+    verificarPossePost(post, usuarioLogado)
+
     await db("comentarios").where({ post_id: id }).del()
-
     return repositorio.delete(id)
   },
 
-  // Lista comentários de um post
   async listarComentarios(postId) {
     const post = await repositorio.show(postId)
-    if (!post) {
-      throw naoEncontrado("Post não encontrado")
-    }
+    if (!post) throw naoEncontrado("Post não encontrado")
 
     const comentarios = await comentariosRepository.listarPorPost(postId)
     return comentarios.map(formatarComentario)
   },
 
-  // Cria um comentário em um post
-  async criarComentario(postId, dados) {
-    const { texto, usuario_id } = dados
+  async criarComentario(postId, dados, usuarioLogado) {
+    const { texto } = dados
 
     const post = await repositorio.show(postId)
-    if (!post) {
-      throw naoEncontrado("Post não encontrado")
-    }
+    if (!post) throw naoEncontrado("Post não encontrado")
 
-    // Regra 2: Só é possível comentar em post publicado (409)
     if (!post.publicado) {
       throw conflito("Não é possível comentar em um post que ainda é rascunho")
     }
 
-    // Regra 4: Texto do comentário com no mínimo 3 caracteres (400)
     if (!texto || texto.trim().length < 3) {
       throw badRequest("O texto do comentário precisa ter no mínimo 3 caracteres")
     }
 
-    if (!usuario_id) {
-      throw badRequest("O usuario_id é obrigatório")
-    }
-
-    const usuario = await db("usuarios").where({ id: usuario_id }).first()
-    if (!usuario) {
-      throw badRequest("Usuário informado não existe")
-    }
-
     const novoComentario = await comentariosRepository.create({
-      texto,
+      texto: texto.trim(),
       post_id: postId,
-      usuario_id
+      usuario_id: usuarioLogado.id
     })
 
     return formatarComentario(novoComentario)
   }
 }
 
-// Funções Auxiliares de Formatação
+function verificarPossePost(post, usuarioLogado) {
+  const ehModerador = usuarioLogado.papel === "moderador"
+  const ehDono = post.autor_id === usuarioLogado.id
+  if (!ehModerador && !ehDono) {
+    throw proibido("Sem permissão para alterar ou remover este post")
+  }
+}
 
 function formatarPost(post) {
   if (!post) return null
@@ -180,7 +169,7 @@ function formatarComentario(comentario) {
 }
 
 async function validar(dados, isUpdate = false) {
-  const { titulo, conteudo, autor_id, categoria_id } = dados
+  const { titulo, conteudo, categoria_id } = dados
 
   if (!isUpdate || titulo !== undefined) {
     if (!titulo || titulo.trim().length < 5) {
@@ -191,16 +180,6 @@ async function validar(dados, isUpdate = false) {
   if (!isUpdate || conteudo !== undefined) {
     if (!conteudo || conteudo.trim().length < 20) {
       throw badRequest("O conteúdo é obrigatório e deve ter no mínimo 20 caracteres")
-    }
-  }
-
-  if (!isUpdate) {
-    if (!autor_id) {
-      throw badRequest("O autor_id é obrigatório")
-    }
-    const autor = await db("usuarios").where({ id: autor_id }).first()
-    if (!autor) {
-      throw badRequest("Autor informado não existe")
     }
   }
 

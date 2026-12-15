@@ -1,37 +1,52 @@
-@baseUrl = http://localhost:3000
+@baseUrl = http://localhost:3000/api
 @contentType = application/json
 
-### ==========================================
-### 1. CREATE (Criar um nova categoria)
-### ==========================================
-POST {{baseUrl}}/api/categorias
+# @name loginModerador
+POST {{baseUrl}}/usuarios/entrar
 Content-Type: {{contentType}}
 
 {
-  "nome": "Nova Categoria"
+  "email": "caze@twitch.com",
+  "senha": "senha123"
 }
 
-### ==========================================
-### 2. READ (Listar todos as categorias)
-### ==========================================
-GET {{baseUrl}}/api/categorias
+###
 
-### ==========================================
-### 3. READ (Buscar uma categoria específica - ID 1)
-### ==========================================
-GET {{baseUrl}}/api/categorias/2
-
-### ==========================================
-### 4. UPDATE (Atualizar completamente a categoria ID 1)
-### ==========================================
-PUT {{baseUrl}}/api/categorias/2
+# @name loginAutor
+POST {{baseUrl}}/usuarios/entrar
 Content-Type: {{contentType}}
 
 {
-  "nome": "Futeballs"
+  "email": "receba@gracasadeus.com",
+  "senha": "senha123"
 }
 
-### ==========================================
-### 5. DELETE (Remover a categoria ID 1)
-### ==========================================
-DELETE {{baseUrl}}/api/categorias/3
+###
+
+@tokenModerador = {{loginModerador.response.body.token}}
+@tokenAutor = {{loginAutor.response.body.token}}
+
+### Listar categorias (200)
+GET {{baseUrl}}/categorias
+
+###
+
+### Criar categoria como moderador (201 na 1ª vez; 409 se já existir)
+POST {{baseUrl}}/categorias
+Authorization: Bearer {{tokenModerador}}
+Content-Type: {{contentType}}
+
+{
+  "nome": "Eventos Culturais"
+}
+
+###
+
+### Criar categoria como autor (403)
+POST {{baseUrl}}/categorias
+Authorization: Bearer {{tokenAutor}}
+Content-Type: {{contentType}}
+
+{
+  "nome": "Categoria Não Autorizada"
+}

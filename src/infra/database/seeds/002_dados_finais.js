@@ -1,4 +1,3 @@
-// src/infra/database/seeds/002_dados_finais.js
 const bcrypt = require("bcrypt")
 
 const CUSTO_HASH = 10
@@ -43,7 +42,6 @@ exports.seed = async function (knex) {
     { id: 8, titulo: "Tô calmo, tá? Tô super calmo!", conteudo: "Quem foi o palhaço que escondeu minha mochila na sala dos professores? Aparece desgraça!", publicado: true, autor_id: 10, categoria_id: 1 },
     { id: 9, titulo: "Almoço de hoje tava tankável?", conteudo: "A carne misteriosa de hoje parecia sola de bota velha, juro pra vocês.", publicado: true, autor_id: 5, categoria_id: 2 },
     { id: 10, titulo: "Xablau no corrimão da escada", conteudo: "Manobra radical nova na escada principal, quem colar lá embaixo vai ver o tombo.", publicado: true, autor_id: 9, categoria_id: 3 },
-    // Rascunhos (publicado = false)
     { id: 11, titulo: "Operação Secreta: Fuga da Aula de História (Rascunho)", conteudo: "Plano detalhado de como pular o muro lateral sem o inspetor ver às 14:30.", publicado: false, autor_id: 2, categoria_id: 2 },
     { id: 12, titulo: "Venda de gabarito superfaturado (Rascunho)", conteudo: "Negociando as respostas da prova trimestral de física na base do PIX.", publicado: false, autor_id: 10, categoria_id: 4 }
   ])

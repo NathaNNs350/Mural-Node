@@ -1,17 +1,30 @@
-@baseUrl = http://localhost:3000
+@baseUrl = http://localhost:3000/api
 @contentType = application/json
 
-### ==========================================
-### 1. UPDATE (Atualizar completamente o comentário ID 1)
-### ==========================================
-PUT {{baseUrl}}/api/comentarios/1
+# @name loginModerador
+POST {{baseUrl}}/usuarios/entrar
 Content-Type: {{contentType}}
 
 {
-  "texto": "Holy shit"
+  "email": "caze@twitch.com",
+  "senha": "senha123"
 }
 
-### ==========================================
-### 2. DELETE (Remover o comentário ID 1)
-### ==========================================
-DELETE {{baseUrl}}/api/comentarios/1
+###
+
+@tokenModerador = {{loginModerador.response.body.token}}
+
+### 1. Moderador tentando atualizar comentário de outro usuário (403)
+PUT {{baseUrl}}/comentarios/1
+Authorization: Bearer {{tokenModerador}}
+Content-Type: {{contentType}}
+
+{
+  "texto": "Tentativa de edição por moderador"
+}
+
+###
+
+### 2. Moderador removendo comentário ID 1 (204)
+DELETE {{baseUrl}}/comentarios/1
+Authorization: Bearer {{tokenModerador}}

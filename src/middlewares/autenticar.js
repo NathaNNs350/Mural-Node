@@ -22,18 +22,12 @@ function autenticar(req, res, next) {
   }
 }
 
+// Sem cabeçalho: segue como visitante. Com cabeçalho: ele precisa ser válido (senão 401).
 autenticar.opcional = function (req, res, next) {
-  const [tipo, token] = (req.headers.authorization || "").split(" ")
-  if (tipo === "Bearer" && token) {
-    try {
-      const payload = jwt.verify(token, config.jwtSegredo)
-      req.usuario = {
-        id: Number(payload.sub),
-        papel: payload.papel
-      }
-    } catch (_) {}
+  if (!req.headers.authorization) {
+    return next()
   }
-  next()
+  autenticar(req, res, next)
 }
 
 module.exports = autenticar
