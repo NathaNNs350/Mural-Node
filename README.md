@@ -1,30 +1,23 @@
-# doasjdaoisdj
+# Mural de Avisos API
 
-## dasdalskd jals
+## Visão geral
 
-### dlaksjdla s
+### Mural de avisos com JWT e papéis
 
-- dasdas
-- dasdas
-- dasdas
+API REST feita em Node.js com Express, Knex.js e SQLite, com autenticação JWT, senha com hash via `bcrypt` e controle de acesso por papel (`leitor`, `autor` e `moderador`).
 
-1. dasdasda
-1. dasdasdas
-1. dasdas
-1. peixe
+- `usuarios`
+- `categorias`
+- `posts`
+- `comentarios`
 
-```js
-console.log("OPA")
-```
+1. Instalar dependências (`npm install`)
+1. Configurar `.env`
+1. Rodar migrations e seed (`npx knex migrate:latest` e `npx knex seed:run --specific=002_dados_finais.js`)
+1. Subir o servidor (`npm run dev`)
 
-```java
-System.out.println("OPA")
-```
-
-| Coluna | Coluna 2 |
-| -- | -- |
-| opa | epa |
-| upa | ipa |
+```bash
+npm install
 
 # Fluxo da apresentação:
  
